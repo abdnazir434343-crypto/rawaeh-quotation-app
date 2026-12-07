@@ -1,0 +1,159 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rawaeh Sohar - Quotation</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f2f4f7;margin:0;padding:15px;color:#222}
+.container{max-width:950px;margin:auto;background:white;padding:25px;border-radius:10px}
+.header{text-align:center;border-bottom:3px solid #168044;padding-bottom:15px}
+.header h2{margin:5px;color:#168044}
+.header p{margin:5px}
+h3{color:#168044}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+input,textarea,select{width:100%;padding:10px;border:1px solid #ccc;border-radius:5px;font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{border:1px solid #ccc;padding:8px;text-align:left}
+th{background:#e9f3ed}
+td input{border:0;padding:5px}
+.totals{margin:20px 0 auto auto;max-width:320px}
+.totalrow{display:flex;justify-content:space-between;padding:7px;border-bottom:1px solid #ddd}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+button{background:#168044;color:white;border:0;padding:12px 16px;border-radius:6px;font-size:14px;cursor:pointer}
+button.delete{background:#c0392b}
+.terms{margin-top:20px}
+@media(max-width:600px){
+.container{padding:12px}
+.details{grid-template-columns:1fr}
+table{font-size:12px}
+th,td{padding:4px}
+}
+@media print{
+body{background:white;padding:0}
+.container{box-shadow:none;padding:10px}
+.buttons,.delete,.no-print{display:none!important}
+input,textarea{border:none!important;padding:3px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+<h2>RAWEH SOHAR INTERNATIONAL LLC</h2>
+<p>Building Materials • Oman</p>
+<h3>QUOTATION</h3>
+</div>
+
+<div class="details">
+<div>Quotation No.<input id="qno" placeholder="QT-2026-001"></div>
+<div>Date<input type="date" id="date"></div>
+<div>Customer Name<input placeholder="Customer Name"></div>
+<div>Contact / Phone<input placeholder="Phone Number"></div>
+<div>Customer Address<input placeholder="Address"></div>
+<div>Subject / Project<input placeholder="Project Name"></div>
+</div>
+
+<h3>Items / Description</h3>
+<table id="items">
+<thead>
+<tr>
+<th>#</th><th>Description</th><th>Qty</th>
+<th>Unit</th><th>Rate (OMR)</th><th>Amount (OMR)</th>
+<th class="no-print">X</th>
+</tr>
+</thead>
+<tbody id="itemBody"></tbody>
+</table>
+
+<div class="buttons no-print">
+<button onclick="addItem()">+ Add Item</button>
+<button onclick="saveDraft()">Save Draft</button>
+<button onclick="window.print()">Download / Print PDF</button>
+</div>
+
+<div class="totals">
+<div class="totalrow"><span>Subtotal</span><b id="subtotal">0.000</b></div>
+<div class="totalrow"><span>VAT (%)</span>
+<input id="vatRate" type="number" value="5" min="0" style="width:75px" oninput="calculate()">
+</div>
+<div class="totalrow"><span>VAT</span><b id="vat">0.000</b></div>
+<div class="totalrow"><strong>Grand Total</strong><strong id="grand">0.000 OMR</strong></div>
+</div>
+
+<div class="terms">
+<h3>Terms & Conditions / Remarks</h3>
+<textarea rows="4" placeholder="Enter terms and conditions"></textarea>
+</div>
+
+<p style="text-align:center;margin-top:35px">
+Thank you for your business!
+</p>
+
+</div>
+
+<script>
+function addItem(){
+let body=document.getElementById('itemBody');
+let row=body.insertRow();
+let n=body.rows.length;
+row.innerHTML=`
+<td>${n}</td>
+<td><input placeholder="Item description"></td>
+<td><input type="number" value="1" min="0" step="any" oninput="calculate()"></td>
+<td><input placeholder="PCS"></td>
+<td><input type="number" value="0" min="0" step="any" oninput="calculate()"></td>
+<td class="amount">0.000</td>
+<td class="no-print"><button class="delete" onclick="this.closest('tr').remove();renumber()">X</button></td>`;
+calculate();
+}
+function renumber(){
+[...document.querySelectorAll('#itemBody tr')].forEach((r,i)=>r.cells[0].textContent=i+1);
+calculate();
+}
+function calculate(){
+let subtotal=0;
+document.querySelectorAll('#itemBody tr').forEach(row=>{
+let qty=Number(row.cells[2].querySelector('input').value)||0;
+let rate=Number(row.cells[4].querySelector('input').value)||0;
+let amount=qty*rate;
+row.querySelector('.amount').textContent=amount.toFixed(3);
+subtotal+=amount;
+});
+let vatRate=Number(document.getElementById('vatRate').value)||0;
+let vat=subtotal*vatRate/100;
+document.getElementById('subtotal').textContent=subtotal.toFixed(3);
+document.getElementById('vat').textContent=vat.toFixed(3);
+document.getElementById('grand').textContent=(subtotal+vat).toFixed(3)+' OMR';
+}
+function saveDraft(){
+let data={
+qno:document.getElementById('qno').value,
+date:document.getElementById('date').value,
+vatRate:document.getElementById('vatRate').value,
+items:[...document.querySelectorAll('#itemBody tr')].map(r=>[...r.querySelectorAll('input')].map(i=>i.value))
+};
+localStorage.setItem('rawaehDraft',JSON.stringify(data));
+alert('Quotation saved successfully!');
+}
+function loadDraft(){
+let data=JSON.parse(localStorage.getItem('rawaehDraft')||'null');
+if(!data)return;
+document.getElementById('qno').value=data.qno||'';
+document.getElementById('date').value=data.date||'';
+document.getElementById('vatRate').value=data.vatRate||5;
+(data.items||[]).forEach(item=>{
+addItem();
+let inputs=document.querySelectorAll('#itemBody tr:last-child input');
+item.forEach((v,i)=>{if(inputs[i])inputs[i].value=v});
+});
+calculate();
+}
+document.getElementById('date').value=new Date().toISOString().slice(0,10);
+addItem();
+</script>
+</body>
+</html>
